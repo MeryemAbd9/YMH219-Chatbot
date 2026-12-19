@@ -156,7 +156,7 @@ namespace YMH219_Chatbot
             return kod switch
             {
                 400 => "İstek hatalı: " + detay,
-                401 or 403 => "API anahtarı geçersiz veya bu işlem için yetkisi yok.",
+                401 or 403 => "Erişim reddedildi: " + detay,
                 404 => $"'{Model}' modeli bulunamadı. Yukarıdan başka bir model seçin.",
                 429 => "Ücretsiz kullanım limiti doldu. Biraz bekleyip tekrar deneyin.",
                 >= 500 => "Gemini servisi şu anda yanıt vermiyor. Daha sonra tekrar deneyin.",

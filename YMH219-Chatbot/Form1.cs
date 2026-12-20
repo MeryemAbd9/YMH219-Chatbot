@@ -7,8 +7,7 @@ namespace YMH219_Chatbot
     public partial class Form1 : Form
     {
         // ---- Servisler ve veriler ----
-        private ChatServisi? servis;
-        private string anahtarHatasi = "";
+        private readonly ChatServisi servis = new ChatServisi();
         private readonly SohbetDeposu depo = new SohbetDeposu();
         private readonly List<BotRolu> roller = BotRolu.Hepsi();
         private BotRolu seciliRol;
@@ -36,35 +35,20 @@ namespace YMH219_Chatbot
         {
             InitializeComponent();
             seciliRol = roller[0];
+            servis.Rol = seciliRol;
             ArayuzuOlustur();
-            ServisiBaslat();
+            DurumGoster("Hazır", Tema.Neon);
             GecmisiYenile();
             alan.SohbetiGoster(aktifSohbet);
         }
 
         // ================= BAŞLANGIÇ =================
 
-        private void ServisiBaslat()
-        {
-            try
-            {
-                servis = new ChatServisi(ChatServisi.AnahtariOku()) { Rol = seciliRol };
-                DurumGoster("Hazır", Tema.Neon);
-            }
-            catch (ChatHatasi ex)
-            {
-                anahtarHatasi = ex.Message;
-                DurumGoster("API anahtarı yok", Tema.Hata);
-            }
-        }
-
-        // Pencere açılınca kullanılabilir modelleri arka planda getir
+        // Pencere açılınca bilgisayarda yüklü modelleri arka planda getir
         protected override async void OnShown(EventArgs e)
         {
             base.OnShown(e);
             txtMesaj.Focus();
-            if (servis == null) return;
-
             modeller = await servis.ModelleriGetirAsync();
             ModelMenusunuDoldur();
         }
@@ -457,13 +441,6 @@ namespace YMH219_Chatbot
             txtMesaj.Clear();
             aktifSohbet.MesajEkle(new Mesaj(Gonderen.Kullanici, metin));
 
-            if (servis == null)
-            {
-                aktifSohbet.MesajEkle(new Mesaj(Gonderen.Hata, anahtarHatasi));
-                alan.Yenile();
-                return;
-            }
-
             GonderiliyorAyarla(true);
             try
             {
@@ -506,7 +483,7 @@ namespace YMH219_Chatbot
         private void RolSec(BotRolu rol)
         {
             seciliRol = rol;
-            if (servis != null) servis.Rol = rol;
+            servis.Rol = rol;
             aktifSohbet.RolAdi = rol.Ad;
 
             foreach (KapsulButon buton in rolButonlari)
@@ -518,11 +495,10 @@ namespace YMH219_Chatbot
         private void ModelMenusunuDoldur()
         {
             modelMenusu.Items.Clear();
-            string secili = servis?.Model ?? ChatServisi.VarsayilanModel;
 
             foreach (string ad in modeller)
             {
-                bool seciliMi = ad == secili;
+                bool seciliMi = ad == servis.Model;
                 ToolStripMenuItem oge = new ToolStripMenuItem((seciliMi ? "✓  " : "     ") + ad)
                 {
                     ForeColor = seciliMi ? Tema.YesilAcik : Tema.YaziBeyaz,
@@ -535,7 +511,7 @@ namespace YMH219_Chatbot
 
         private void ModelSec(string ad)
         {
-            if (servis != null) servis.Model = ad;
+            servis.Model = ad;
             btnModel.Text = ad + "  ▾";
             ModelMenusunuDoldur();
             DurumGoster("Model değişti", Tema.Neon);
@@ -817,7 +793,7 @@ namespace YMH219_Chatbot
         private void YardimGoster()
         {
             MessageBox.Show(
-                "Pixi, Google Gemini API ile çalışan bir sohbet botudur.\n\n" +
+                "Pixi, bilgisayarda yerel çalışan Ollama modeli ile sohbet eden bir bottur.\n\n" +
                 "• Mesajını yaz ve Enter'a bas (Shift+Enter: yeni satır)\n" +
                 "• Alttaki butonlarla Pixi'nin rolünü seç: Asistan, Hoca, Çevirmen\n" +
                 "• Sağ üstten kullanılacak modeli seç\n" +
@@ -831,7 +807,7 @@ namespace YMH219_Chatbot
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             AktifiKaydet();
-            servis?.Dispose();
+            servis.Dispose();
             base.OnFormClosed(e);
         }
     }
